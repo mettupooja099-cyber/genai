@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CurricuForge — GenAI Curriculum Generator</title>
+  <meta name="description" content="Generate complete, structured academic curricula powered by IBM Granite AI. Create semester-wise course plans with PDF export in seconds." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ─── Reset & Tokens ─── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a1a;
+      --surface: rgba(255,255,255,0.04);
+      --surface-hover: rgba(255,255,255,0.07);
+      --glass: rgba(255,255,255,0.06);
+      --border: rgba(255,255,255,0.10);
+      --border-bright: rgba(120,120,255,0.25);
+      --primary: #7b6cff;
+      --primary-bright: #9d93ff;
+      --accent: #00d4aa;
+      --accent2: #ff6b9d;
+      --text: #f0f0ff;
+      --text-muted: #8888aa;
+      --text-dim: #5555777;
+      --sem-colors: #7b6cff, #00d4aa, #ff6b9d, #ffc542, #4ecdc4, #ff8c42, #a78bfa, #34d399;
+      --radius: 14px;
+      --radius-sm: 8px;
+      --shadow-glow: 0 0 40px rgba(123,108,255,0.15);
+      --shadow-card: 0 4px 24px rgba(0,0,0,0.4);
+      --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── Background Orbs ─── */
+    .bg-orbs {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+    }
+    .orb {
+      position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.18;
+      animation: float 12s ease-in-out infinite alternate;
+    }
+    .orb1 { width: 600px; height: 600px; background: #7b6cff; top: -200px; left: -200px; }
+    .orb2 { width: 500px; height: 500px; background: #00d4aa; bottom: -150px; right: -150px; animation-delay: -4s; }
+    .orb3 { width: 350px; height: 350px; background: #ff6b9d; top: 40%; left: 60%; animation-delay: -8s; }
+    @keyframes float { from { transform: translate(0,0) scale(1); } to { transform: translate(30px,20px) scale(1.08); } }
+
+    /* ─── Layout ─── */
+    .container { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+    /* ─── Header ─── */
+    header {
+      padding: 32px 0 24px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(123,108,255,0.08) 0%, transparent 100%);
+    }
+    .logo {
+      display: inline-flex; align-items: center; gap: 12px;
+      text-decoration: none; margin-bottom: 8px;
+    }
+    .logo-icon {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 0 20px rgba(123,108,255,0.4);
+    }
+    .logo-text { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+    .logo-text span { color: var(--primary-bright); }
+    .tagline { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+
+    /* ─── Main Grid ─── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 28px;
+      padding: 32px 0 48px;
+      align-items: start;
+    }
+    @media (max-width: 800px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ─── Form Card ─── */
+    .form-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow-card);
+      position: sticky; top: 24px;
+      backdrop-filter: blur(20px);
+    }
+    .form-card h2 {
+      font-size: 16px; font-weight: 700; margin-bottom: 20px;
+      color: var(--primary-bright);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .form-card h2::before { content: '⚙'; font-size: 18px; }
+
+    .form-group { margin-bottom: 18px; }
+    .form-group label {
+      display: block; font-size: 12px; font-weight: 600;
+      color: var(--text-muted); text-transform: uppercase;
+      letter-spacing: 0.05em; margin-bottom: 8px;
+    }
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+      appearance: none;
+    }
+    .form-group input::placeholder { color: var(--text-muted); }
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: var(--primary);
+      background: rgba(123,108,255,0.08);
+      box-shadow: 0 0 0 3px rgba(123,108,255,0.15);
+    }
+    .form-group select option { background: #1a1a2e; color: var(--text); }
+
+    /* Semester pills */
+    .sem-pills { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
+    .sem-pill {
+      padding: 8px 4px; text-align: center;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .sem-pill:hover { background: rgba(123,108,255,0.15); border-color: var(--primary); }
+    .sem-pill.active {
+      background: linear-gradient(135deg, var(--primary), #5a4fcf);
+      border-color: var(--primary-bright);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(123,108,255,0.4);
+    }
+
+    /* Generate button */
+    .btn-generate {
+      width: 100%;
+      padding: 14px;
+      border: none; border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, var(--primary) 0%, #5a4fcf 50%, var(--accent2) 100%);
+      background-size: 200% 200%;
+      color: #fff;
+      font-family: inherit; font-size: 15px; font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: all var(--transition);
+      animation: bg-shift 4s ease infinite;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .btn-generate:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(123,108,255,0.45); }
+    .btn-generate:active { transform: translateY(0); }
+    .btn-generate:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    @keyframes bg-shift { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
+
+    /* Health badge */
+    .health-badge {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; color: var(--text-muted);
+      margin-top: 14px; justify-content: center;
+    }
+    .health-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #555; animation: pulse-dot 2s infinite;
+    }
+    .health-dot.ok { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+    .health-dot.error { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
+    @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+    /* ─── Results Panel ─── */
+    .results-panel { min-height: 300px; }
+
+    /* Empty state */
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 400px; gap: 16px;
+      color: var(--text-muted); text-align: center;
+    }
+    .empty-icon { font-size: 64px; opacity: 0.3; animation: bounce 3s ease-in-out infinite; }
+    @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+    .empty-state h3 { font-size: 20px; font-weight: 600; color: var(--text); opacity: 0.7; }
+    .empty-state p { font-size: 14px; max-width: 300px; }
+
+    /* Loading */
+    .loading-state {
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 400px; gap: 20px; text-align: center;
+    }
+    .loading-state.visible { display: flex; }
+    .spinner {
+      width: 56px; height: 56px; border-radius: 50%;
+      border: 3px solid var(--border);
+      border-top: 3px solid var(--primary);
+      border-right: 3px solid var(--accent);
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { font-size: 15px; color: var(--text-muted); }
+    .loading-tip { font-size: 12px; color: var(--text-dim); font-style: italic; }
+
+    /* Error banner */
+    .error-banner {
+      display: none;
+      background: rgba(255,107,157,0.12);
+      border: 1px solid rgba(255,107,157,0.3);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      color: #ffaact;
+      font-size: 13px;
+      margin-bottom: 16px;
+      animation: fadein 0.3s ease;
+    }
+    .error-banner.visible { display: block; }
+    @keyframes fadein { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
+
+    /* Warning banner */
+    .warning-banner {
+      display: none;
+      background: rgba(255,197,66,0.10);
+      border: 1px solid rgba(255,197,66,0.3);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      color: #ffc542;
+      font-size: 12px;
+      margin-bottom: 16px;
+    }
+    .warning-banner.visible { display: block; }
+
+    /* ─── Summary Card ─── */
+    .summary-card {
+      display: none;
+      background: linear-gradient(135deg, rgba(123,108,255,0.12), rgba(0,212,170,0.08));
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      animation: fadein 0.4s ease;
+    }
+    .summary-card.visible { display: block; }
+    .summary-title { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+    .summary-overview { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.6; }
+    .summary-stats {
+      display: grid; grid-template-columns: repeat(4,1fr); gap: 12px;
+    }
+    @media (max-width:600px) { .summary-stats { grid-template-columns: repeat(2,1fr); } }
+    .stat-item { text-align: center; }
+    .stat-value { font-size: 24px; font-weight: 800; color: var(--primary-bright); }
+    .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+
+    /* Download buttons */
+    .download-bar {
+      display: none; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .download-bar.visible { display: flex; }
+    .btn-dl {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: 1px solid;
+      transition: all var(--transition);
+    }
+    .btn-dl-pdf {
+      background: rgba(123,108,255,0.15); border-color: rgba(123,108,255,0.4);
+      color: var(--primary-bright);
+    }
+    .btn-dl-pdf:hover { background: rgba(123,108,255,0.28); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(123,108,255,0.25); }
+    .btn-dl-json {
+      background: rgba(0,212,170,0.1); border-color: rgba(0,212,170,0.35);
+      color: var(--accent);
+    }
+    .btn-dl-json:hover { background: rgba(0,212,170,0.2); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,212,170,0.2); }
+    .btn-dl:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    /* ─── Semester Accordions ─── */
+    .semesters-section { display: none; }
+    .semesters-section.visible { display: block; }
+    .semesters-label {
+      font-size: 12px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 12px;
+    }
+
+    .semester-accordion {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      overflow: hidden;
+      transition: border-color var(--transition);
+    }
+    .semester-accordion:hover { border-color: var(--border-bright); }
+    .semester-accordion.open { border-color: var(--border-bright); }
+
+    .sem-header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 16px 20px; cursor: pointer;
+      user-select: none;
+      transition: background var(--transition);
+    }
+    .sem-header:hover { background: var(--surface-hover); }
+    .sem-dot {
+      width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+    }
+    .sem-header-info { flex: 1; }
+    .sem-header-title { font-size: 15px; font-weight: 700; }
+    .sem-header-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .sem-chevron {
+      font-size: 12px; color: var(--text-muted);
+      transition: transform var(--transition);
+    }
+    .semester-accordion.open .sem-chevron { transform: rotate(180deg); }
+
+    .sem-body {
+      max-height: 0; overflow: hidden;
+      transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .semester-accordion.open .sem-body { max-height: 9999px; }
+    .sem-body-inner { padding: 0 20px 20px; }
+
+    /* Course cards */
+    .course-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      margin-top: 10px;
+      transition: all var(--transition);
+    }
+    .course-card:hover { background: rgba(255,255,255,0.06); border-color: var(--border-bright); transform: translateX(3px); }
+    .course-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .course-code-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .course-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; font-weight: 600;
+      background: rgba(123,108,255,0.2); color: var(--primary-bright);
+      padding: 3px 8px; border-radius: 4px;
+    }
+    .course-name { font-size: 14px; font-weight: 600; }
+    .course-credits {
+      flex-shrink: 0;
+      font-size: 11px; font-weight: 700;
+      background: rgba(0,212,170,0.15); color: var(--accent);
+      padding: 3px 8px; border-radius: 4px;
+      white-space: nowrap;
+    }
+    .course-desc { font-size: 12px; color: var(--text-muted); line-height: 1.6; margin-bottom: 10px; }
+    .topic-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .topic-tag {
+      font-size: 11px; font-weight: 500;
+      padding: 3px 10px; border-radius: 20px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      transition: all var(--transition);
+    }
+    .topic-tag:hover { background: rgba(123,108,255,0.15); border-color: var(--primary); color: var(--primary-bright); }
+
+    /* Capstone card */
+    .capstone-card {
+      display: none;
+      margin-top: 20px;
+      background: linear-gradient(135deg, rgba(255,107,157,0.08), rgba(255,197,66,0.06));
+      border: 1px solid rgba(255,107,157,0.25);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      animation: fadein 0.4s ease;
+    }
+    .capstone-card.visible { display: block; }
+    .capstone-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--accent2); margin-bottom: 6px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .capstone-title { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+    .capstone-desc { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+    .capstone-credits {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; font-weight: 600; color: #ffc542;
+      background: rgba(255,197,66,0.1); border: 1px solid rgba(255,197,66,0.25);
+      padding: 4px 12px; border-radius: 20px; margin-top: 10px;
+    }
+
+    /* ─── Toast ─── */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: rgba(30,30,50,0.95);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 18px;
+      font-size: 13px; font-weight: 500;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      display: none; z-index: 999;
+      animation: slide-in 0.3s ease;
+    }
+    .toast.visible { display: flex; align-items: center; gap: 10px; }
+    @keyframes slide-in { from { opacity:0; transform:translateX(40px); } to { opacity:1; transform:none; } }
+
+    /* ─── Footer ─── */
+    footer {
+      text-align: center; padding: 24px;
+      font-size: 12px; color: var(--text-muted);
+      border-top: 1px solid var(--border);
+    }
+    footer a { color: var(--primary-bright); text-decoration: none; }
+  </style>
+</head>
+<body>
+
+<div class="bg-orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+
+<header>
+  <div class="container">
+    <a href="/" class="logo">
+      <div class="logo-icon">🎓</div>
+      <div class="logo-text">Curricu<span>Forge</span></div>
+    </a>
+    <p class="tagline">GenAI-Powered Curriculum Generator · Powered by IBM Granite 3.3 2B</p>
+  </div>
+</header>
+
+<div class="container">
+  <div class="main-grid">
+
+    <!-- ── Sidebar Form ── -->
+    <aside>
+      <div class="form-card">
+        <h2>Configure Curriculum</h2>
+
+        <div class="form-group">
+          <label for="skill">Skill / Field of Study *</label>
+          <input id="skill" type="text" placeholder="e.g. Machine Learning, Web Dev, Finance…" autocomplete="off" />
+        </div>
+
+        <div class="form-group">
+          <label for="level">Education Level</label>
+          <select id="level">
+            <option value="Certificate">Certificate</option>
+            <option value="Associate's">Associate's Degree</option>
+            <option value="Bachelor's" selected>Bachelor's Degree</option>
+            <option value="Postgraduate Diploma">Postgraduate Diploma</option>
+            <option value="Master's">Master's Degree</option>
+            <option value="PhD">PhD / Doctoral</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Number of Semesters</label>
+          <div class="sem-pills">
+            <div class="sem-pill" data-val="2">2</div>
+            <div class="sem-pill active" data-val="4">4</div>
+            <div class="sem-pill" data-val="6">6</div>
+            <div class="sem-pill" data-val="8">8</div>
+          </div>
+          <input type="hidden" id="semesters" value="4" />
+        </div>
+
+        <div class="form-group">
+          <label for="weekly_hours">Weekly Study Hours</label>
+          <select id="weekly_hours">
+            <option value="5-10">5–10 hrs (Part-time Light)</option>
+            <option value="10-15">10–15 hrs (Part-time)</option>
+            <option value="15-20" selected>15–20 hrs (Standard)</option>
+            <option value="20-25">20–25 hrs (Full-time)</option>
+            <option value="30+">30+ hrs (Intensive)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="industry">Industry Focus</label>
+          <select id="industry">
+            <option value="General">General / Academic</option>
+            <option value="AI & Machine Learning">AI & Machine Learning</option>
+            <option value="Healthcare">Healthcare & MedTech</option>
+            <option value="Finance & FinTech">Finance & FinTech</option>
+            <option value="Cybersecurity">Cybersecurity</option>
+            <option value="Game Development">Game Development</option>
+            <option value="E-Commerce">E-Commerce & Retail</option>
+            <option value="EdTech">EdTech & e-Learning</option>
+            <option value="Sustainability">Sustainability & Green Tech</option>
+            <option value="Aerospace">Aerospace & Defense</option>
+          </select>
+        </div>
+
+        <button class="btn-generate" id="generateBtn" onclick="generateCurriculum()">
+          <span id="btnIcon">✨</span>
+          <span id="btnText">Generate Curriculum</span>
+        </button>
+
+        <div class="health-badge" id="healthBadge">
+          <div class="health-dot" id="healthDot"></div>
+          <span id="healthText">Checking Ollama…</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ── Results Panel ── -->
+    <main class="results-panel">
+
+      <div class="error-banner" id="errorBanner"></div>
+      <div class="warning-banner" id="warningBanner">⚠️ The AI response couldn't be parsed. A structured fallback curriculum was generated instead.</div>
+
+      <!-- Empty state -->
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">📚</div>
+        <h3>Your curriculum will appear here</h3>
+        <p>Fill in the form on the left and click "Generate Curriculum" to get started.</p>
+      </div>
+
+      <!-- Loading state -->
+      <div class="loading-state" id="loadingState">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loadingText">Granite is designing your curriculum…</div>
+        <div class="loading-tip">IBM Granite 3.3 2B runs locally via Ollama — this may take 30–60 seconds.</div>
+      </div>
+
+      <!-- Summary card -->
+      <div class="summary-card" id="summaryCard">
+        <div class="summary-title" id="summaryTitle"></div>
+        <div class="summary-overview" id="summaryOverview"></div>
+        <div class="summary-stats">
+          <div class="stat-item">
+            <div class="stat-value" id="statCredits">—</div>
+            <div class="stat-label">Total Credits</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="statSems">—</div>
+            <div class="stat-label">Semesters</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="statCourses">—</div>
+            <div class="stat-label">Courses</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="statHours">—</div>
+            <div class="stat-label">hrs/week</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Download bar -->
+      <div class="download-bar" id="downloadBar">
+        <button class="btn-dl btn-dl-pdf" id="pdfBtn" onclick="downloadPDF()">📄 Download PDF Syllabus</button>
+        <button class="btn-dl btn-dl-json" id="jsonBtn" onclick="downloadJSON()">{ } Download JSON</button>
+      </div>
+
+      <!-- Semesters -->
+      <div class="semesters-section" id="semestersSection">
+        <div class="semesters-label">Semester Breakdown</div>
+        <div id="semestersList"></div>
+      </div>
+
+      <!-- Capstone -->
+      <div class="capstone-card" id="capstoneCard">
+        <div class="capstone-label">🏆 Capstone Project</div>
+        <div class="capstone-title" id="capstoneTitle"></div>
+        <div class="capstone-desc" id="capstoneDesc"></div>
+        <div class="capstone-credits" id="capstoneCredits"></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<footer>
+  <div class="container">
+    CurricuForge · Powered by <strong>IBM Granite 3.3 2B</strong> via Ollama · Local AI, No Cloud Required
+    · <a href="/health" target="_blank">Health Check</a>
+  </div>
+</footer>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const SEM_COLORS = ['#7b6cff','#00d4aa','#ff6b9d','#ffc542','#4ecdc4','#ff8c42','#a78bfa','#34d399'];
+  let currentCurriculum = null;
+
+  // ── Semester pill selection ──
+  document.querySelectorAll('.sem-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.sem-pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      document.getElementById('semesters').value = pill.dataset.val;
+    });
+  });
+
+  // ── Health check ──
+  async function checkHealth() {
+    const dot = document.getElementById('healthDot');
+    const text = document.getElementById('healthText');
+    try {
+      const r = await fetch('/health');
+      const data = await r.json();
+      if (data.status === 'ok') {
+        dot.className = 'health-dot ok';
+        text.textContent = data.granite_available
+          ? 'Ollama running · Granite ready'
+          : 'Ollama running · Pull granite3-dense:2b';
+      } else {
+        dot.className = 'health-dot error';
+        text.textContent = 'Ollama not running — start it first';
+      }
+    } catch {
+      dot.className = 'health-dot error';
+      text.textContent = 'Cannot reach backend';
+    }
+  }
+
+  // ── Generate curriculum ──
+  async function generateCurriculum() {
+    const skill = document.getElementById('skill').value.trim();
+    if (!skill) { showToast('⚠️ Please enter a Skill or Field of Study', '#ffc542'); return; }
+
+    const payload = {
+      skill,
+      level: document.getElementById('level').value,
+      semesters: parseInt(document.getElementById('semesters').value),
+      weekly_hours: document.getElementById('weekly_hours').value,
+      industry: document.getElementById('industry').value,
+    };
+
+    setLoading(true);
+    clearResults();
+
+    try {
+      const res = await fetch('/api/generate-curriculum', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.error || 'Server error');
+      if (!data.success) throw new Error(data.error || 'Unknown error');
+
+      currentCurriculum = data.curriculum;
+      renderCurriculum(data.curriculum, payload.weekly_hours);
+
+      if (data.curriculum._warning) {
+        document.getElementById('warningBanner').classList.add('visible');
+      }
+      showToast('✅ Curriculum generated!', '#00d4aa');
+
+    } catch (err) {
+      showError(err.message);
+      showToast('❌ Generation failed', '#ff6b9d');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function setLoading(on) {
+    const btn = document.getElementById('generateBtn');
+    const icon = document.getElementById('btnIcon');
+    const text = document.getElementById('btnText');
+    const loading = document.getElementById('loadingState');
+    const empty = document.getElementById('emptyState');
+
+    btn.disabled = on;
+    if (on) {
+      icon.textContent = '⏳'; text.textContent = 'Generating…';
+      loading.classList.add('visible');
+      empty.style.display = 'none';
+    } else {
+      icon.textContent = '✨'; text.textContent = 'Generate Curriculum';
+      loading.classList.remove('visible');
+    }
+  }
+
+  function clearResults() {
+    document.getElementById('summaryCard').classList.remove('visible');
+    document.getElementById('downloadBar').classList.remove('visible');
+    document.getElementById('semestersSection').classList.remove('visible');
+    document.getElementById('capstoneCard').classList.remove('visible');
+    document.getElementById('semestersList').innerHTML = '';
+    document.getElementById('errorBanner').classList.remove('visible');
+    document.getElementById('warningBanner').classList.remove('visible');
+    currentCurriculum = null;
+  }
+
+  function showError(msg) {
+    const b = document.getElementById('errorBanner');
+    b.textContent = '❌ ' + msg;
+    b.classList.add('visible');
+    document.getElementById('emptyState').style.display = 'none';
+  }
+
+  function renderCurriculum(c, weeklyHours) {
+    document.getElementById('emptyState').style.display = 'none';
+
+    // Summary
+    document.getElementById('summaryTitle').textContent = c.program_title || 'Curriculum';
+    document.getElementById('summaryOverview').textContent = c.overview || '';
+    const totalCourses = (c.semesters || []).reduce((s, sem) => s + (sem.courses || []).length, 0);
+    animateCount('statCredits', c.total_credits || 0);
+    animateCount('statSems', (c.semesters || []).length);
+    animateCount('statCourses', totalCourses);
+    document.getElementById('statHours').textContent = weeklyHours;
+    document.getElementById('summaryCard').classList.add('visible');
+
+    // Downloads
+    document.getElementById('downloadBar').classList.add('visible');
+
+    // Semesters
+    const list = document.getElementById('semestersList');
+    (c.semesters || []).forEach((sem, idx) => {
+      const color = SEM_COLORS[idx % SEM_COLORS.length];
+      const totalC = (sem.courses || []).reduce((s, co) => s + (co.credits || 0), 0);
+      const acc = document.createElement('div');
+      acc.className = 'semester-accordion';
+      if (idx === 0) acc.classList.add('open');   // first open by default
+
+      acc.innerHTML = `
+        <div class="sem-header" onclick="toggleSemester(this)">
+          <div class="sem-dot" style="background:${color}; box-shadow:0 0 8px ${color}80"></div>
+          <div class="sem-header-info">
+            <div class="sem-header-title">Semester ${sem.semester_number}: ${esc(sem.title || '')}</div>
+            <div class="sem-header-meta">${(sem.courses||[]).length} courses · ${totalC} credits</div>
+          </div>
+          <div class="sem-chevron">▼</div>
+        </div>
+        <div class="sem-body">
+          <div class="sem-body-inner">
+            ${(sem.courses || []).map(co => renderCourse(co, color)).join('')}
+          </div>
+        </div>`;
+      list.appendChild(acc);
+    });
+
+    document.getElementById('semestersSection').classList.add('visible');
+
+    // Capstone
+    const cap = c.capstone;
+    if (cap) {
+      document.getElementById('capstoneTitle').textContent = cap.title || '';
+      document.getElementById('capstoneDesc').textContent = cap.description || '';
+      document.getElementById('capstoneCredits').textContent = `⭐ ${cap.credits || 6} Credits`;
+      document.getElementById('capstoneCard').classList.add('visible');
+    }
+  }
+
+  function renderCourse(co, accentColor) {
+    const topics = (co.topics || []).map(t => `<span class="topic-tag">${esc(t)}</span>`).join('');
+    return `
+      <div class="course-card">
+        <div class="course-top">
+          <div class="course-code-name">
+            <span class="course-code">${esc(co.course_code || '')}</span>
+            <span class="course-name">${esc(co.course_name || '')}</span>
+          </div>
+          <span class="course-credits">${co.credits || 3} cr</span>
+        </div>
+        <div class="course-desc">${esc(co.description || '')}</div>
+        <div class="topic-tags">${topics}</div>
+      </div>`;
+  }
+
+  function toggleSemester(header) {
+    header.parentElement.classList.toggle('open');
+  }
+
+  function animateCount(id, target) {
+    const el = document.getElementById(id);
+    const start = 0; const duration = 600;
+    const startTime = performance.now();
+    function update(now) {
+      const t = Math.min((now - startTime) / duration, 1);
+      el.textContent = Math.round(start + (target - start) * easeOut(t));
+      if (t < 1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+  }
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+  function esc(str) { return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  // ── Downloads ──
+  async function downloadPDF() {
+    if (!currentCurriculum) return;
+    const btn = document.getElementById('pdfBtn');
+    btn.disabled = true; btn.textContent = '⏳ Generating PDF…';
+    try {
+      const res = await fetch('/api/download-pdf', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ curriculum: currentCurriculum })
+      });
+      if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'curriculum.pdf'; a.click();
+      URL.revokeObjectURL(url);
+      showToast('📄 PDF downloaded!', '#7b6cff');
+    } catch (e) {
+      showToast('❌ PDF failed: ' + e.message, '#ff6b9d');
+    } finally {
+      btn.disabled = false; btn.textContent = '📄 Download PDF Syllabus';
+    }
+  }
+
+  function downloadJSON() {
+    if (!currentCurriculum) return;
+    const json = JSON.stringify(currentCurriculum, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const slug = (currentCurriculum.program_title || 'curriculum').toLowerCase().replace(/\s+/g,'_');
+    a.download = slug + '_curriculum.json';
+    a.click(); URL.revokeObjectURL(url);
+    showToast('{ } JSON downloaded!', '#00d4aa');
+  }
+
+  function showToast(msg, color) {
+    const t = document.getElementById('toast');
+    t.innerHTML = msg; t.style.borderColor = color + '55'; t.style.color = color;
+    t.classList.add('visible');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('visible'), 3500);
+  }
+
+  // ── Init ──
+  checkHealth();
+  setInterval(checkHealth, 30000);
+
+  // Enter key on skill input
+  document.getElementById('skill').addEventListener('keydown', e => {
+    if (e.key === 'Enter') generateCurriculum();
+  });
+</script>
+</body>
+</html>
